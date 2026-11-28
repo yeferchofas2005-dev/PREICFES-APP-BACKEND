@@ -32,4 +32,8 @@ public class PeriodoAcademico {
 
     @Column(name = "fecha_fin", nullable = false)
     private LocalDate fechaFin;
+
+    @Column(name = "activo", nullable = false)
+    @Builder.Default
+    private Boolean activo = false;
 }

@@ -20,6 +20,7 @@ public class CacheConfig {
     public static final String CACHE_PARAMETRO_CLAVE = "parametroPorClave";
     public static final String CACHE_PARAMETRO_ENTERO = "parametroEnteroPorClave";
     public static final String CACHE_PARAMETRO_BOOLEANO = "parametroBooleanoPorClave";
+    public static final String CACHE_PERIODO_ACTIVO = "periodoAcademicoActivo";
 
     @Bean
     public CacheManager cacheManager() {
@@ -27,7 +28,8 @@ public class CacheConfig {
                 CACHE_PARAMETROS_LISTA,
                 CACHE_PARAMETRO_CLAVE,
                 CACHE_PARAMETRO_ENTERO,
-                CACHE_PARAMETRO_BOOLEANO
+                CACHE_PARAMETRO_BOOLEANO,
+                CACHE_PERIODO_ACTIVO
         );
     }
 }

@@ -37,6 +37,10 @@ public class Grupo {
     @JoinColumn(name = "id_profesor", nullable = false)
     private Usuario profesor;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_periodo", nullable = false)
+    private PeriodoAcademico periodo;
+
     @Column(name = "nombre", nullable = false, length = 100)
     private String nombre;
 

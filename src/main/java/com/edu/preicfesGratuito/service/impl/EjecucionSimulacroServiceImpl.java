@@ -6,6 +6,7 @@ import com.edu.preicfesGratuito.exception.ResourceNotFoundException;
 import com.edu.preicfesGratuito.repository.*;
 import com.edu.preicfesGratuito.service.EjecucionSimulacroService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,10 +35,36 @@ public class EjecucionSimulacroServiceImpl implements EjecucionSimulacroService 
     @Override
     @Transactional
     public Long iniciarSimulacro(Long idEstudiante, Long idSimulacro, SimulacroAccesoRequestDTO request) {
-        GrupoEstudiante ge = grupoEstudianteRepository.findById(idEstudiante)
+        Usuario estudiante = usuarioRepository.findById(idEstudiante)
+                .orElseThrow(() -> new ResourceNotFoundException("Estudiante no encontrado"));
+        if (!Boolean.TRUE.equals(estudiante.getActivo())) {
+            throw new AccessDeniedException("Tu cuenta de usuario está inactiva");
+        }
+
+        GrupoEstudiante ge = grupoEstudianteRepository.findByIdWithGrupoAndPeriodo(idEstudiante)
                 .orElseThrow(() -> new ResourceNotFoundException("El estudiante no pertenece a ningún grupo"));
 
-        SimulacroGrupo sg = simulacroGrupoRepository.findById(new SimulacroGrupoId(idSimulacro, ge.getGrupo().getIdGrupo()))
+        Grupo grupo = ge.getGrupo();
+        if (!Boolean.TRUE.equals(grupo.getActivo())) {
+            throw new AccessDeniedException("Tu grupo no se encuentra activo");
+        }
+        if (grupo.getPeriodo() == null || !Boolean.TRUE.equals(grupo.getPeriodo().getActivo())) {
+            throw new AccessDeniedException("El periodo académico de tu grupo no se encuentra activo");
+        }
+
+        Simulacro simulacro = simulacroRepository.findWithPeriodoByIdSimulacro(idSimulacro)
+                .orElseThrow(() -> new ResourceNotFoundException("Simulacro no encontrado"));
+        if (!Boolean.TRUE.equals(simulacro.getActivo())) {
+            throw new IllegalStateException("El simulacro no se encuentra activo");
+        }
+        if (simulacro.getPeriodo() == null || !Boolean.TRUE.equals(simulacro.getPeriodo().getActivo())) {
+            throw new IllegalStateException("El periodo académico del simulacro no está activo");
+        }
+        if (!grupo.getPeriodo().getIdPeriodo().equals(simulacro.getPeriodo().getIdPeriodo())) {
+            throw new AccessDeniedException("Tu grupo no pertenece al periodo académico de este simulacro");
+        }
+
+        SimulacroGrupo sg = simulacroGrupoRepository.findById(new SimulacroGrupoId(idSimulacro, grupo.getIdGrupo()))
                 .orElseThrow(() -> new ResourceNotFoundException("El simulacro no está asignado al grupo del estudiante"));
 
         if (!sg.getCodigoAcceso().equals(request.getCodigoAcceso())) {
@@ -53,9 +80,6 @@ public class EjecucionSimulacroServiceImpl implements EjecucionSimulacroService 
             }
             return intentoExistente.get().getIdIntento();
         }
-
-        Usuario estudiante = usuarioRepository.findById(idEstudiante).orElseThrow();
-        Simulacro simulacro = simulacroRepository.findById(idSimulacro).orElseThrow();
 
         IntentoSimulacro nuevoIntento = IntentoSimulacro.builder()
                 .estudiante(estudiante)
@@ -179,6 +203,18 @@ public class EjecucionSimulacroServiceImpl implements EjecucionSimulacroService 
                 .findByEstudianteIdUsuarioAndSimulacroIdSimulacro(idEstudiante, idSimulacro)
                 .orElseThrow(() -> new IllegalStateException("No has iniciado este simulacro"));
 
+        if (intento.getEstudiante() != null && !Boolean.TRUE.equals(intento.getEstudiante().getActivo())) {
+            throw new AccessDeniedException("Tu cuenta de usuario está inactiva");
+        }
+        if (intento.getSimulacro() != null) {
+            if (!Boolean.TRUE.equals(intento.getSimulacro().getActivo())) {
+                throw new IllegalStateException("El simulacro no se encuentra activo");
+            }
+            if (intento.getSimulacro().getPeriodo() == null
+                    || !Boolean.TRUE.equals(intento.getSimulacro().getPeriodo().getActivo())) {
+                throw new IllegalStateException("El periodo académico del simulacro está cerrado");
+            }
+        }
         if (intento.getFechaFin() != null) {
             throw new IllegalStateException("Este simulacro ya ha sido finalizado");
         }

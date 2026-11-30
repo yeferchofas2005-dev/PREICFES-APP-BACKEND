@@ -1,12 +1,14 @@
 package com.edu.preicfesGratuito.repository;
 
 import com.edu.preicfesGratuito.entity.Simulacro;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Repositorio de simulacros.
@@ -17,8 +19,12 @@ import java.util.List;
 @Repository
 public interface SimulacroRepository extends JpaRepository<Simulacro, Long> {
 
+    @EntityGraph(attributePaths = "periodo")
+    Optional<Simulacro> findWithPeriodoByIdSimulacro(Long idSimulacro);
+
     /**
-     * Lista los simulacros activos del periodo vigente asignados al grupo del estudiante.
+     * Lista los simulacros activos del periodo vigente asignados al grupo activo del estudiante
+     * dentro del mismo periodo academico.
      *
      * <p>La consulta marca cada simulacro como realizado cuando existe un intento
      * finalizado del estudiante. Si hay varios intentos, toma el mas reciente.</p>
@@ -36,6 +42,7 @@ public interface SimulacroRepository extends JpaRepository<Simulacro, Long> {
                 i.tiempo_total_segundos AS tiempoSegundos,
                 i.porcentaje_aciertos AS porcentajeAprobacion
             FROM grupo_estudiante ge
+            INNER JOIN grupo g ON g.id_grupo = ge.id_grupo
             INNER JOIN simulacro_grupo sg ON sg.id_grupo = ge.id_grupo
             INNER JOIN simulacro s ON s.id_simulacro = sg.id_simulacro
             INNER JOIN periodo_academico p ON p.id_periodo = s.id_periodo
@@ -55,8 +62,10 @@ public interface SimulacroRepository extends JpaRepository<Simulacro, Long> {
                     AND i1.fecha_fin IS NOT NULL
             ) i ON i.id_simulacro = s.id_simulacro
             WHERE ge.id_estudiante = :idEstudiante
+                AND g.activo = TRUE
+                AND g.id_periodo = p.id_periodo
                 AND s.activo = TRUE
-                AND CURRENT_DATE BETWEEN p.fecha_inicio AND p.fecha_fin
+                AND p.activo = TRUE
             ORDER BY s.fecha_creacion DESC, s.id_simulacro DESC
             """, nativeQuery = true)
     List<EstudianteSimulacroProjection> findSimulacrosPeriodoActivoByEstudianteId(

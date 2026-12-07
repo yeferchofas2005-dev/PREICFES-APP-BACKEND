@@ -22,6 +22,15 @@ public interface SimulacroRepository extends JpaRepository<Simulacro, Long> {
     @EntityGraph(attributePaths = "periodo")
     Optional<Simulacro> findWithPeriodoByIdSimulacro(Long idSimulacro);
 
+    @Query("""
+            SELECT s FROM Simulacro s
+            JOIN FETCH s.periodo p
+            WHERE s.activo = true
+              AND p.activo = true
+            ORDER BY s.nombre ASC, s.idSimulacro DESC
+            """)
+    List<Simulacro> findActivosPeriodoActivoOrderByNombre();
+
     /**
      * Lista los simulacros activos del periodo vigente asignados al grupo activo del estudiante
      * dentro del mismo periodo academico.

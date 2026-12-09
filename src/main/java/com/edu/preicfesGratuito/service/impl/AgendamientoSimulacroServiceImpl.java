@@ -123,13 +123,73 @@ public class AgendamientoSimulacroServiceImpl implements AgendamientoSimulacroSe
             Long idSimulacro,
             EstadoAgendamiento estado
     ) {
-        if (fechaDesde != null && fechaHasta != null && fechaDesde.isAfter(fechaHasta)) {
-            throw new BadRequestException("La fecha inicial del filtro no puede ser posterior a la fecha final");
-        }
+        validarRangoFechasFiltro(fechaDesde, fechaHasta);
         return agendamientoRepository.buscarConFiltros(fechaDesde, fechaHasta, idNodo, idSimulacro, estado)
                 .stream()
                 .map(this::toResponseDTO)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CalendarioCatalogosDTO obtenerCatalogosCalendario() {
+        PeriodoAcademicoDTO periodoActivo = null;
+        try {
+            periodoActivo = periodoAcademicoService.obtenerPeriodoActivo();
+        } catch (ResourceNotFoundException ignored) {
+            // Permite consultar calendario incluso si no existe periodo activo en ese instante
+        }
+
+        List<PeriodoAcademicoDTO> periodos = periodoAcademicoService.listarTodos();
+        List<SimulacroResumenDTO> simulacros = simulacroRepository.findActivosWithPeriodoOrderByNombre()
+                .stream()
+                .map(this::toSimulacroResumenDTO)
+                .toList();
+        List<NodoSimpleDTO> nodos = nodoRepository.findAllActivosWithLocalidad()
+                .stream()
+                .map(this::toNodoSimpleDTO)
+                .toList();
+
+        int maxNodos = Math.max(1, parametroGeneralService.obtenerValorEntero(
+                ParametroGeneralServiceImpl.CLAVE_MAX_NODOS_CONCURRENTES_DIA, DEFAULT_MAX_NODOS_DIA
+        ));
+        int duracionMinutos = Math.max(1, parametroGeneralService.obtenerValorEntero(
+                ParametroGeneralServiceImpl.CLAVE_DURACION_SIMULACRO_MINUTOS, DEFAULT_DURACION_MINUTOS
+        ));
+
+        return CalendarioCatalogosDTO.builder()
+                .periodoActivo(periodoActivo)
+                .periodos(periodos)
+                .simulacros(simulacros)
+                .nodos(nodos)
+                .maxNodosConcurrentesDia(maxNodos)
+                .duracionSimulacroMinutos(duracionMinutos)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AgendamientoResponseDTO> listarCalendario(
+            LocalDate fechaDesde,
+            LocalDate fechaHasta,
+            Long idNodo,
+            Long idSimulacro,
+            Long idPeriodo,
+            EstadoAgendamiento estado
+    ) {
+        validarRangoFechasFiltro(fechaDesde, fechaHasta);
+        return agendamientoRepository.buscarCalendarioConFiltros(
+                        fechaDesde, fechaHasta, idNodo, idSimulacro, idPeriodo, estado
+                )
+                .stream()
+                .map(this::toResponseDTO)
+                .toList();
+    }
+
+    private void validarRangoFechasFiltro(LocalDate fechaDesde, LocalDate fechaHasta) {
+        if (fechaDesde != null && fechaHasta != null && fechaDesde.isAfter(fechaHasta)) {
+            throw new BadRequestException("La fecha inicial del filtro no puede ser posterior a la fecha final");
+        }
     }
 
     @Override
@@ -421,23 +481,6 @@ public class AgendamientoSimulacroServiceImpl implements AgendamientoSimulacroSe
     }
 
     private AgendamientoResponseDTO toResponseDTO(AgendamientoSimulacro a) {
-        return AgendamientoResponseDTO.builder()
-                .idAgendamiento(a.getIdAgendamiento())
-                .idSimulacro(a.getSimulacro().getIdSimulacro())
-                .nombreSimulacro(a.getSimulacro().getNombre())
-                .tiempoLimiteMinutos(a.getSimulacro().getTiempoLimiteMinutos())
-                .idPeriodo(a.getSimulacro().getPeriodo() != null ? a.getSimulacro().getPeriodo().getIdPeriodo() : null)
-                .nombrePeriodo(a.getSimulacro().getPeriodo() != null ? a.getSimulacro().getPeriodo().getNombre() : null)
-                .idNodo(a.getNodo().getIdNodo())
-                .nombreNodo(a.getNodo().getNombre())
-                .localidadNodo(a.getNodo().getLocalidad() != null ? a.getNodo().getLocalidad().getNombre() : null)
-                .fechaProgramada(a.getFechaProgramada())
-                .horaInicio(a.getHoraInicio())
-                .horaFin(a.getHoraFin())
-                .estado(a.getEstado())
-                .observacion(a.getObservacion())
-                .fechaCreacion(a.getFechaCreacion())
-                .fechaActualizacion(a.getFechaActualizacion())
-                .build();
+        return AgendamientoResponseDTO.fromEntity(a);
     }
 }

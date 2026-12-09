@@ -1,5 +1,6 @@
 package com.edu.preicfesGratuito.dto;
 
+import com.edu.preicfesGratuito.entity.AgendamientoSimulacro;
 import com.edu.preicfesGratuito.enums.EstadoAgendamiento;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -35,4 +36,25 @@ public class AgendamientoResponseDTO {
     private String observacion;
     private LocalDateTime fechaCreacion;
     private LocalDateTime fechaActualizacion;
+
+    public static AgendamientoResponseDTO fromEntity(AgendamientoSimulacro a) {
+        return AgendamientoResponseDTO.builder()
+                .idAgendamiento(a.getIdAgendamiento())
+                .idSimulacro(a.getSimulacro().getIdSimulacro())
+                .nombreSimulacro(a.getSimulacro().getNombre())
+                .tiempoLimiteMinutos(a.getSimulacro().getTiempoLimiteMinutos())
+                .idPeriodo(a.getSimulacro().getPeriodo() != null ? a.getSimulacro().getPeriodo().getIdPeriodo() : null)
+                .nombrePeriodo(a.getSimulacro().getPeriodo() != null ? a.getSimulacro().getPeriodo().getNombre() : null)
+                .idNodo(a.getNodo().getIdNodo())
+                .nombreNodo(a.getNodo().getNombre())
+                .localidadNodo(a.getNodo().getLocalidad() != null ? a.getNodo().getLocalidad().getNombre() : null)
+                .fechaProgramada(a.getFechaProgramada())
+                .horaInicio(a.getHoraInicio())
+                .horaFin(a.getHoraFin())
+                .estado(a.getEstado())
+                .observacion(a.getObservacion())
+                .fechaCreacion(a.getFechaCreacion())
+                .fechaActualizacion(a.getFechaActualizacion())
+                .build();
+    }
 }

@@ -1,5 +1,6 @@
 package com.edu.preicfesGratuito.service.impl;
 
+import com.edu.preicfesGratuito.dto.AgendamientoResponseDTO;
 import com.edu.preicfesGratuito.dto.AsignaturaDesempenoDTO;
 import com.edu.preicfesGratuito.dto.AsignaturaTiempoDTO;
 import com.edu.preicfesGratuito.dto.EstudianteEstadisticasDTO;
@@ -7,6 +8,7 @@ import com.edu.preicfesGratuito.dto.EstudianteResumenDTO;
 import com.edu.preicfesGratuito.dto.EstudianteSimulacroDTO;
 import com.edu.preicfesGratuito.dto.ResultadoSimulacroAsignaturaDTO;
 import com.edu.preicfesGratuito.exception.ResourceNotFoundException;
+import com.edu.preicfesGratuito.repository.AgendamientoSimulacroRepository;
 import com.edu.preicfesGratuito.repository.EstudianteEstadisticasGeneralesProjection;
 import com.edu.preicfesGratuito.repository.EstudianteResumenProjection;
 import com.edu.preicfesGratuito.repository.IntentoSimulacroRepository;
@@ -35,6 +37,7 @@ public class EstudianteServiceImpl implements EstudianteService {
     private final UsuarioRepository usuarioRepository;
     private final IntentoSimulacroRepository intentoSimulacroRepository;
     private final SimulacroRepository simulacroRepository;
+    private final AgendamientoSimulacroRepository agendamientoSimulacroRepository;
 
     /**
      * Obtiene el resumen principal del estudiante.
@@ -136,6 +139,16 @@ public class EstudianteServiceImpl implements EstudianteService {
                 .tiempoPorAsignatura(tiempoPorAsignatura)
                 .resultadoSimulacro(resultadoSimulacro)
                 .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AgendamientoResponseDTO> obtenerCalendarioPeriodoActivo(Long idEstudiante) {
+        validarEstudianteExiste(idEstudiante);
+        return agendamientoSimulacroRepository.findCalendarioEstudiantePeriodoActivo(idEstudiante)
+                .stream()
+                .map(AgendamientoResponseDTO::fromEntity)
+                .toList();
     }
 
     /**

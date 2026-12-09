@@ -1,5 +1,6 @@
 package com.edu.preicfesGratuito.service;
 
+import com.edu.preicfesGratuito.dto.AgendamientoResponseDTO;
 import com.edu.preicfesGratuito.dto.EstudianteEstadisticasDTO;
 import com.edu.preicfesGratuito.dto.EstudianteResumenDTO;
 import com.edu.preicfesGratuito.dto.EstudianteSimulacroDTO;
@@ -34,4 +35,12 @@ public interface EstudianteService {
      * @return estadisticas globales, por asignatura y por simulacro
      */
     EstudianteEstadisticasDTO obtenerEstadisticas(Long idEstudiante);
+
+    /**
+     * Consulta los simulacros agendados visibles para el estudiante segun su nodo y grupo activo.
+     *
+     * @param idEstudiante identificador del usuario estudiante
+     * @return agendamientos programados en el periodo activo para su nodo
+     */
+    List<AgendamientoResponseDTO> obtenerCalendarioPeriodoActivo(Long idEstudiante);
 }

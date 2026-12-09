@@ -76,5 +76,12 @@ class AgendamientoSimulacroRepositoryTest {
         );
         assertThat(filtrados).hasSize(1);
         assertThat(filtrados.get(0).getSimulacro().getPeriodo().getNombre()).isNotBlank();
+
+        Long idPeriodoSimulacro = simulacro.getPeriodo().getIdPeriodo();
+        List<AgendamientoSimulacro> calendario = agendamientoRepository.buscarCalendarioConFiltros(
+                fecha, fecha, null, null, idPeriodoSimulacro, EstadoAgendamiento.PROGRAMADO
+        );
+        assertThat(calendario).hasSize(1);
+        assertThat(calendario.get(0).getNodo().getNombre()).isEqualTo("Kennedy Central");
     }
 }

@@ -31,6 +31,14 @@ public interface SimulacroRepository extends JpaRepository<Simulacro, Long> {
             """)
     List<Simulacro> findActivosPeriodoActivoOrderByNombre();
 
+    @Query("""
+            SELECT s FROM Simulacro s
+            JOIN FETCH s.periodo p
+            WHERE s.activo = true
+            ORDER BY p.fechaInicio DESC, s.nombre ASC, s.idSimulacro DESC
+            """)
+    List<Simulacro> findActivosWithPeriodoOrderByNombre();
+
     /**
      * Lista los simulacros activos del periodo vigente asignados al grupo activo del estudiante
      * dentro del mismo periodo academico.

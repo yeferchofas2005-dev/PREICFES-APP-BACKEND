@@ -284,4 +284,46 @@ class AgendamientoSimulacroServiceImplTest {
                         .build());
         assertThat(estandar.getTiempoLimiteMinutos()).isEqualTo(300);
     }
+
+    @Test
+    void obtenerCatalogosCalendarioYListarCalendario_retornanTodosLosNodosYFiltranPorPeriodo() {
+        PeriodoAcademicoDTO periodoDTO = PeriodoAcademicoDTO.builder()
+                .idPeriodo(1L)
+                .nombre("2026-1")
+                .fechaInicio(LocalDate.of(2026, 1, 15))
+                .fechaFin(LocalDate.of(2026, 12, 31))
+                .activo(true)
+                .build();
+
+        when(periodoAcademicoService.obtenerPeriodoActivo()).thenReturn(periodoDTO);
+        when(periodoAcademicoService.listarTodos()).thenReturn(List.of(periodoDTO));
+        when(simulacroRepository.findActivosWithPeriodoOrderByNombre()).thenReturn(List.of(simulacro));
+        when(nodoRepository.findAllActivosWithLocalidad()).thenReturn(List.of(nodoKennedy, nodoSuba));
+        when(parametroGeneralService.obtenerValorEntero("MAX_NODOS_CONCURRENTES_DIA", 2)).thenReturn(3);
+        when(parametroGeneralService.obtenerValorEntero("DURACION_SIMULACRO_MINUTOS", 240)).thenReturn(240);
+
+        CalendarioCatalogosDTO catalogos = service.obtenerCatalogosCalendario();
+        assertThat(catalogos.getPeriodos()).hasSize(1);
+        assertThat(catalogos.getNodos()).hasSize(2);
+        assertThat(catalogos.getMaxNodosConcurrentesDia()).isEqualTo(3);
+
+        AgendamientoSimulacro item = AgendamientoSimulacro.builder()
+                .idAgendamiento(20L)
+                .simulacro(simulacro)
+                .nodo(nodoSuba)
+                .fechaProgramada(LocalDate.of(2026, 6, 6))
+                .horaInicio(LocalTime.of(8, 0))
+                .horaFin(LocalTime.of(12, 0))
+                .estado(EstadoAgendamiento.PROGRAMADO)
+                .build();
+        when(agendamientoRepository.buscarCalendarioConFiltros(
+                null, null, null, null, 1L, EstadoAgendamiento.PROGRAMADO
+        )).thenReturn(List.of(item));
+
+        List<AgendamientoResponseDTO> lista = service.listarCalendario(
+                null, null, null, null, 1L, EstadoAgendamiento.PROGRAMADO
+        );
+        assertThat(lista).hasSize(1);
+        assertThat(lista.get(0).getNombreNodo()).isEqualTo("Suba Norte");
+    }
 }

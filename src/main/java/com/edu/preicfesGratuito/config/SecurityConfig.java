@@ -6,6 +6,7 @@ import com.edu.preicfesGratuito.security.UserDetailsServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -55,6 +56,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**", "/actuator/health", "/error").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/directivo/**").hasAnyRole("ADMIN", "DIRECTIVO")
+                        .requestMatchers(HttpMethod.GET, "/api/profesor/calendario-simulacros/**")
+                            .hasAnyRole("ADMIN", "DIRECTIVO", "PROFESOR")
+                        .requestMatchers("/api/profesor/calendario-simulacros/**").hasRole("ADMIN")
                         .requestMatchers("/api/profesor/**").hasAnyRole("ADMIN", "DIRECTIVO", "PROFESOR")
                         .requestMatchers("/api/estudiante/**").hasAnyRole("ADMIN", "DIRECTIVO", "PROFESOR", "ESTUDIANTE")
                         .anyRequest().authenticated()

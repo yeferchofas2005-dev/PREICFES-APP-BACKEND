@@ -33,4 +33,15 @@ public interface AgendamientoSimulacroService {
     SimulacroResumenDTO crearSimulacroRapido(SimulacroCrearRapidoDTO request);
 
     SimulacroResumenDTO actualizarSimulacroRapido(Long idSimulacro, SimulacroCrearRapidoDTO request);
+
+    CalendarioCatalogosDTO obtenerCatalogosCalendario();
+
+    List<AgendamientoResponseDTO> listarCalendario(
+            LocalDate fechaDesde,
+            LocalDate fechaHasta,
+            Long idNodo,
+            Long idSimulacro,
+            Long idPeriodo,
+            EstadoAgendamiento estado
+    );
 }

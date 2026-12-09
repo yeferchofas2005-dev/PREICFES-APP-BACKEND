@@ -83,4 +83,50 @@ public interface AgendamientoSimulacroRepository extends JpaRepository<Agendamie
             @Param("idSimulacro") Long idSimulacro,
             @Param("estado") EstadoAgendamiento estado
     );
+
+    @Query("""
+            SELECT a FROM AgendamientoSimulacro a
+            JOIN FETCH a.simulacro s
+            JOIN FETCH s.periodo p
+            JOIN FETCH a.nodo n
+            JOIN FETCH n.localidad
+            WHERE (:fechaDesde IS NULL OR a.fechaProgramada >= :fechaDesde)
+              AND (:fechaHasta IS NULL OR a.fechaProgramada <= :fechaHasta)
+              AND (:idNodo IS NULL OR n.idNodo = :idNodo)
+              AND (:idSimulacro IS NULL OR s.idSimulacro = :idSimulacro)
+              AND (:idPeriodo IS NULL OR p.idPeriodo = :idPeriodo)
+              AND (:estado IS NULL OR a.estado = :estado)
+            ORDER BY a.fechaProgramada ASC, a.horaInicio ASC, n.nombre ASC
+            """)
+    List<AgendamientoSimulacro> buscarCalendarioConFiltros(
+            @Param("fechaDesde") LocalDate fechaDesde,
+            @Param("fechaHasta") LocalDate fechaHasta,
+            @Param("idNodo") Long idNodo,
+            @Param("idSimulacro") Long idSimulacro,
+            @Param("idPeriodo") Long idPeriodo,
+            @Param("estado") EstadoAgendamiento estado
+    );
+
+    @Query("""
+            SELECT DISTINCT a FROM AgendamientoSimulacro a
+            JOIN FETCH a.simulacro s
+            JOIN FETCH s.periodo p
+            JOIN FETCH a.nodo n
+            JOIN FETCH n.localidad
+            WHERE a.estado = com.edu.preicfesGratuito.enums.EstadoAgendamiento.PROGRAMADO
+              AND s.activo = true
+              AND p.activo = true
+              AND EXISTS (
+                  SELECT 1 FROM GrupoEstudiante ge
+                  JOIN ge.estudiante u
+                  JOIN ge.grupo g
+                  WHERE ge.idEstudiante = :idEstudiante
+                    AND u.activo = true
+                    AND g.activo = true
+                    AND g.nodo.idNodo = n.idNodo
+                    AND g.periodo.idPeriodo = p.idPeriodo
+              )
+            ORDER BY a.fechaProgramada ASC, a.horaInicio ASC
+            """)
+    List<AgendamientoSimulacro> findCalendarioEstudiantePeriodoActivo(@Param("idEstudiante") Long idEstudiante);
 }

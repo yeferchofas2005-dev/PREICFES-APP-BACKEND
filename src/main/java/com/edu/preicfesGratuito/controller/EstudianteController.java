@@ -1,5 +1,6 @@
 package com.edu.preicfesGratuito.controller;
 
+import com.edu.preicfesGratuito.dto.AgendamientoResponseDTO;
 import com.edu.preicfesGratuito.dto.EstudianteEstadisticasDTO;
 import com.edu.preicfesGratuito.dto.EstudianteResumenDTO;
 import com.edu.preicfesGratuito.dto.EstudianteSimulacroDTO;
@@ -64,5 +65,18 @@ public class EstudianteController {
             @AuthenticationPrincipal UserDetailsImpl userDetails
     ) {
         return ResponseEntity.ok(estudianteService.obtenerEstadisticas(userDetails.getIdUsuario()));
+    }
+
+    /**
+     * Lista los simulacros agendados en el periodo activo para el nodo del estudiante.
+     *
+     * @param userDetails principal cargado desde el token JWT
+     * @return agenda en solo lectura correspondiente al nodo y periodo del estudiante
+     */
+    @GetMapping("/calendario")
+    public ResponseEntity<List<AgendamientoResponseDTO>> obtenerCalendarioPeriodoActivo(
+            @AuthenticationPrincipal UserDetailsImpl userDetails
+    ) {
+        return ResponseEntity.ok(estudianteService.obtenerCalendarioPeriodoActivo(userDetails.getIdUsuario()));
     }
 }

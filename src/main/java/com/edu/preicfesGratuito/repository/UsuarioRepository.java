@@ -146,4 +146,21 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
             @Param("idNodo") Long idNodo,
             @Param("activo") Boolean activo
     );
+
+    @Query("""
+            SELECT u FROM Usuario u
+            JOIN FETCH u.rol r
+            LEFT JOIN FETCH u.nodo n
+            WHERE r.nombre = 'DIRECTIVO'
+            ORDER BY u.nombres ASC, u.apellidos ASC, u.idUsuario ASC
+            """)
+    List<Usuario> findCoordinadoresWithNodo();
+
+    @Query("""
+            SELECT u FROM Usuario u
+            JOIN FETCH u.rol r
+            LEFT JOIN FETCH u.nodo n
+            WHERE u.idUsuario IN :ids
+            """)
+    List<Usuario> findByIdUsuarioInWithRol(@Param("ids") Collection<Long> ids);
 }

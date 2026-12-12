@@ -163,4 +163,68 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
             WHERE u.idUsuario IN :ids
             """)
     List<Usuario> findByIdUsuarioInWithRol(@Param("ids") Collection<Long> ids);
+
+    @Query("""
+            SELECT u FROM Usuario u
+            JOIN FETCH u.rol r
+            WHERE u.nodo.idNodo = :idNodo
+              AND r.nombre = :rolNombre
+              AND u.activo = true
+            ORDER BY u.nombres ASC, u.apellidos ASC, u.idUsuario ASC
+            """)
+    List<Usuario> findActivosByNodoAndRol(
+            @Param("idNodo") Long idNodo,
+            @Param("rolNombre") String rolNombre
+    );
+
+    @Query(
+            value = """
+                    SELECT
+                        u.id_usuario AS idUsuario,
+                        u.nombres AS nombres,
+                        u.apellidos AS apellidos,
+                        u.documento AS documento,
+                        u.correo AS correo,
+                        u.activo AS activo,
+                        g.id_grupo AS idGrupo,
+                        g.nombre AS nombreGrupo
+                    FROM usuario u
+                    INNER JOIN rol r ON u.id_rol = r.id_rol
+                    LEFT JOIN grupo_estudiante ge ON ge.id_estudiante = u.id_usuario
+                    LEFT JOIN grupo g ON ge.id_grupo = g.id_grupo AND g.id_periodo = :idPeriodo AND g.id_nodo = :idNodo
+                    WHERE u.id_nodo = :idNodo
+                      AND r.nombre = 'ESTUDIANTE'
+                      AND (:busqueda IS NULL OR LOWER(u.nombres) LIKE :busqueda
+                           OR LOWER(u.apellidos) LIKE :busqueda
+                           OR LOWER(u.documento) LIKE :busqueda
+                           OR LOWER(u.correo) LIKE :busqueda)
+                      AND (:soloSinGrupo = false OR g.id_grupo IS NULL)
+                      AND (:idGrupo IS NULL OR g.id_grupo = :idGrupo)
+                    ORDER BY u.apellidos ASC, u.nombres ASC, u.id_usuario ASC
+                    """,
+            countQuery = """
+                    SELECT COUNT(u.id_usuario)
+                    FROM usuario u
+                    INNER JOIN rol r ON u.id_rol = r.id_rol
+                    LEFT JOIN grupo_estudiante ge ON ge.id_estudiante = u.id_usuario
+                    LEFT JOIN grupo g ON ge.id_grupo = g.id_grupo AND g.id_periodo = :idPeriodo AND g.id_nodo = :idNodo
+                    WHERE u.id_nodo = :idNodo
+                      AND r.nombre = 'ESTUDIANTE'
+                      AND (:busqueda IS NULL OR LOWER(u.nombres) LIKE :busqueda
+                           OR LOWER(u.apellidos) LIKE :busqueda
+                           OR LOWER(u.documento) LIKE :busqueda
+                           OR LOWER(u.correo) LIKE :busqueda)
+                      AND (:soloSinGrupo = false OR g.id_grupo IS NULL)
+                      AND (:idGrupo IS NULL OR g.id_grupo = :idGrupo)
+                    """,
+            nativeQuery = true
+    )
+    Page<EstudianteGrupoProjection> findEstudiantesNodoConGrupo(
+            @Param("idNodo") Long idNodo,
+            @Param("idPeriodo") Long idPeriodo,
+            @Param("busqueda") String busqueda,
+            @Param("idGrupo") Long idGrupo,
+            @Param("soloSinGrupo") boolean soloSinGrupo,
+            Pageable pageable
+    );
 }
